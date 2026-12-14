@@ -1,0 +1,9 @@
+{
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/tree/:id", "destination": "/index.html" },
+    { "source": "/admin/:id", "destination": "/index.html" }
+  ]
+}

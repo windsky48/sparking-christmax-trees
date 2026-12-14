@@ -1,0 +1,8 @@
+node_modules/
+dist/
+upload/
+*.zip
+.env*
+!.env.example
+.edgeone/
+*.log
