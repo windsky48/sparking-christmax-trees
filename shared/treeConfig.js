@@ -23,3 +23,15 @@ export const defaults = {
   topper: 'star',
   ground: 'gifts',
 }
+
+// 未缩放的 SVG 树冠坐标。限制整棵树的点数，使请求保持在 24 KiB 内。
+export const paintLimits = {
+  maxStrokes: 96,
+  maxPoints: 1700,
+  minWidth: 4,
+  maxWidth: 64,
+  minX: -210,
+  maxX: 210,
+  minY: 60,
+  maxY: 480,
+}

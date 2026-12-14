@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { place, slots } from './slots'
 
@@ -167,7 +167,15 @@ function branch(w, h, shape, leaf, n) {
 export function widthScale(c) {
   return (c.leafWidth / 100) * (c.shape === 'round' ? 1.06 : c.shape === 'tall' ? 0.82 : 1)
 }
-export function Pine({ c, mini = false }) {
+export function Pine({ c, mini = false, drawing }) {
+  const clip = useId()
+  const layers = [
+    [203, 239, 187],
+    [172, 191, 159],
+    [138, 142, 134],
+    [104, 98, 107],
+    [72, 64, 75],
+  ].map(([w, top, h], i) => ({ top, d: branch(w, h, c.shape, c.leafShape, 11 - 2 * i) }))
   const scale = widthScale(c),
     base = 442 + c.trunkLength
   return (
@@ -183,14 +191,7 @@ export function Pine({ c, mini = false }) {
       />
       <rect y="389" width={c.trunkWidth / 2} height={base - 389} rx="4" fill="#0002" />
       <g transform={`scale(${scale} 1)`}>
-        {[
-          [203, 239, 187],
-          [172, 191, 159],
-          [138, 142, 134],
-          [104, 98, 107],
-          [72, 64, 75],
-        ].map(([w, top, h], i) => {
-          const d = branch(w, h, c.shape, c.leafShape, 11 - 2 * i)
+        {layers.map(({ top, d }, i) => {
           return (
             <g key={i} transform={`translate(0 ${top})`}>
               <path
@@ -209,6 +210,35 @@ export function Pine({ c, mini = false }) {
             </g>
           )
         })}
+        {(drawing || c.leafStrokes?.length > 0) && (
+          <>
+            <defs>
+              <clipPath id={clip}>
+                {layers.map(({ top, d }) => (
+                  <path key={top} d={d} transform={`translate(0 ${top})`} />
+                ))}
+              </clipPath>
+            </defs>
+            <g className="leaf-ink" clipPath={`url(#${clip})`} {...drawing}>
+              {drawing && <rect x="-210" y="60" width="420" height="420" fill="transparent" />}
+              {c.leafStrokes?.map(({ color, width, points }, i) =>
+                points.length === 2 ? (
+                  <circle key={i} cx={points[0]} cy={points[1]} r={width / 2} fill={color} />
+                ) : (
+                  <polyline
+                    key={i}
+                    points={points.join(' ')}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={width}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                ),
+              )}
+            </g>
+          </>
+        )}
       </g>
       {!mini &&
         [

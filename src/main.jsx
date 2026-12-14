@@ -27,6 +27,7 @@ import { api, invite, reviewReminder, copyText } from './api'
 import Tree, { Icon, Pine } from './Tree'
 import Doodle from './Doodle'
 import LegalLinks from './Legal'
+import LeafPainter from './LeafPainter'
 import './styles.css'
 
 const [, route, id] = location.pathname.match(/^\/(tree|admin)\/([\w-]+)\/?$/) || []
@@ -221,7 +222,8 @@ function Settings({ c, change }) {
           <>
             {field('shape', '圣诞树造型')}
             {field('leafShape', '树叶形状')}
-            {palette('leafColor', '树叶颜色')}
+            {palette('leafColor', '树叶底色')}
+            <LeafPainter c={c} change={change} />
             {slider('leafWidth', '树冠宽度')}
           </>
         ) : tab === 1 ? (

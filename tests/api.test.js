@@ -98,3 +98,34 @@ test('配置、密码、树 ID 和方法校验', async () => {
   await call(show, 'missing', undefined, 404)
   await call(create, null, undefined, 405)
 })
+
+test('树叶笔迹经创建接口保存，公开查询还原颜色、粗细和坐标', async () => {
+  const treeConfig = {
+    ...defaults,
+    leafStrokes: [
+      { color: '#ffd543', width: 24, points: [-32, 203, 0, 211, 32, 199] },
+      { color: '#ff8844', width: 8, points: [-1, 120] },
+    ],
+  }
+  const { treeId } = await call(create, null, { treeConfig, password }, 201)
+  assert.deepEqual((await call(show, treeId)).treeConfig, treeConfig)
+})
+
+test('树叶涂鸦拒绝非法颜色、越界坐标、不完整点、过量笔迹和非法线宽', async () => {
+  const stroke = { color: '#ffeebb', width: 12, points: [12, 145] }
+  const invalid = [
+    null,
+    {},
+    [null],
+    [{ ...stroke, color: 'url(x)' }],
+    [{ ...stroke, width: 0 }],
+    [{ ...stroke, points: [] }],
+    [{ ...stroke, points: [1, 2, 3] }],
+    [{ ...stroke, points: [0, 600] }],
+    [{ ...stroke, points: ['10', 80] }],
+    Array(97).fill(stroke),
+    [{ ...stroke, points: Array(3402).fill(100) }],
+  ]
+  for (const leafStrokes of invalid)
+    await call(create, null, { treeConfig: { ...defaults, leafStrokes }, password }, 400)
+})

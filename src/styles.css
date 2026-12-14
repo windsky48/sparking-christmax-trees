@@ -865,3 +865,91 @@ body:has(.legal-dialog[open]) {
   text-decoration: underline;
   color: var(--green);
 }
+
+.paint-open {
+  padding: 10px 14px;
+  border: 1px dashed #5e9780;
+  border-radius: 12px;
+  color: var(--green);
+  background: #edf6ee;
+  font-weight: 600;
+}
+.paint-open:hover {
+  background: #deeee3;
+}
+.paint-open span {
+  font-weight: 400;
+  font-size: 12px;
+}
+body:has(.paint-dialog[open]) {
+  overflow: hidden;
+}
+.paint-dialog {
+  width: min(480px, 96vw);
+  max-height: 96dvh;
+  padding: 0;
+  color: var(--ink);
+  background: #fffbf3;
+  border: 0;
+  border-radius: 22px;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 64px #03192177;
+}
+.paint-dialog::backdrop {
+  background: #061929c4;
+}
+.paint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+.paint-head h2 {
+  font-size: 18px;
+}
+.paint-head button {
+  color: var(--green);
+  padding: 9px 14px;
+}
+.paint-head button:last-child {
+  background: var(--green);
+  color: white;
+  border-radius: 18px;
+}
+.paint-canvas {
+  display: block;
+  width: 100%;
+  height: clamp(210px, 96dvh - 275px, 465px);
+  background: radial-gradient(ellipse at 50% 65%, #30586a, #10283e);
+  touch-action: none;
+  user-select: none;
+}
+.paint-canvas .leaf-ink {
+  cursor: crosshair;
+}
+.paint-canvas > g:not(:has(.leaf-ink)) {
+  pointer-events: none;
+}
+.paint-controls {
+  padding: 12px clamp(12px, 4vw, 24px) 16px;
+  display: grid;
+  gap: 17px;
+}
+.paint-controls p {
+  font-size: 13px;
+  text-align: center;
+  color: #4a625a;
+}
+.paint-controls .colors {
+  justify-content: space-between;
+  gap: 5px;
+}
+.paint-controls .colors button,
+.paint-controls .picker {
+  width: clamp(25px, 7.4vw, 34px);
+  height: clamp(25px, 7.4vw, 34px);
+  border-color: #17363433;
+}
+.paint-controls .slider span {
+  width: 24px;
+}

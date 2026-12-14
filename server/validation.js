@@ -1,6 +1,6 @@
 import { PNG } from 'pngjs'
 import jpeg from 'jpeg-js'
-import { choices, ranges, ornaments } from '../shared/treeConfig.js'
+import { choices, ranges, ornaments, paintLimits } from '../shared/treeConfig.js'
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -29,7 +29,40 @@ export function config(value) {
     check(typeof value[key] === 'string' && /^#[0-9a-f]{6}$/i.test(value[key]), '请选择有效颜色')
     result[key] = value[key]
   }
+  if (Object.hasOwn(value, 'leafStrokes')) result.leafStrokes = validateStrokes(value.leafStrokes)
   return result
+}
+function validateStrokes(strokes) {
+  const { maxStrokes, maxPoints, minWidth, maxWidth, minX, maxX, minY, maxY } = paintLimits
+  check(Array.isArray(strokes) && strokes.length <= maxStrokes, '树叶涂鸦笔数异常')
+  let remaining = maxPoints
+  return strokes.map((stroke) => {
+    const { color, width, points } = stroke ?? {}
+    check(typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color), '无效的画笔颜色')
+    check(Number.isInteger(width) && width >= minWidth && width <= maxWidth, '无效的画笔粗细')
+    check(
+      Array.isArray(points) &&
+        points.length >= 2 &&
+        points.length % 2 === 0 &&
+        points.length <= remaining * 2,
+      '无效的涂鸦点数',
+    )
+    remaining -= points.length / 2
+    for (let i = 0; i < points.length; i += 2) {
+      const x = points[i],
+        y = points[i + 1]
+      check(
+        Number.isInteger(x) &&
+          x >= minX &&
+          x <= maxX &&
+          Number.isInteger(y) &&
+          y >= minY &&
+          y <= maxY,
+        '无效的涂鸦坐标',
+      )
+    }
+    return { color, width, points }
+  })
 }
 function validateImage(data) {
   const error = '请使用 64×64 的 PNG 或 JPEG 涂鸦，大小不超过 10 KB'
