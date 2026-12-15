@@ -26,7 +26,7 @@ import { defaults, choices, ranges, ornaments } from '../shared/treeConfig'
 import { api, invite, reviewReminder, copyText } from './api'
 import Tree, { Icon, Pine } from './Tree'
 import Doodle from './Doodle'
-import LegalLinks from './Legal'
+import LegalLinks, { ConsentGate } from './Legal'
 import LeafPainter from './LeafPainter'
 import './styles.css'
 
@@ -642,6 +642,7 @@ function App() {
       <footer className="site-footer">
         <LegalLinks />
       </footer>
+      <ConsentGate />
     </>
   )
 }

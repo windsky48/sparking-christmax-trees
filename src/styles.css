@@ -813,6 +813,92 @@ article .options button:last-child {
 body:has(.legal-dialog[open]) {
   overflow: hidden;
 }
+body:has(.legal-dialog[open]),
+body:has(.consent-dialog[open]) {
+  overflow: hidden;
+}
+.consent-dialog {
+  width: min(680px, 94vw);
+  max-height: 90dvh;
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid #d9d0be;
+  border-radius: 22px;
+  color: var(--ink);
+  background: #fffbf3;
+  box-shadow: 0 18px 70px #03192188;
+}
+.consent-dialog::backdrop {
+  background: #061929d9;
+}
+.consent-dialog h1 {
+  font-size: clamp(21px, 5vw, 27px);
+  text-align: center;
+}
+.consent-intro,
+.consent-dialog > small {
+  display: block;
+  text-align: center;
+  color: #5c6b63;
+  font-size: 13px;
+}
+.consent-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 12px;
+}
+.consent-tabs button {
+  padding: 9px 14px;
+  border: 1px solid #d9d0be;
+  border-radius: 18px;
+}
+.consent-tabs button[aria-selected='true'] {
+  color: white;
+  background: var(--green);
+}
+.consent-dialog h2 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.consent-article {
+  height: min(42dvh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
+  border: 1px solid #ded7c9;
+  border-radius: 12px;
+  background: #fffefa;
+  line-height: 1.7;
+}
+.consent-article h3 {
+  margin: 1em 0 0.35em;
+  color: var(--green);
+  font-size: 16px;
+}
+.consent-article p {
+  margin: 0 0 0.8em;
+  font-size: 14px;
+  white-space: pre-line;
+}
+.consent-article a {
+  color: var(--green);
+  text-decoration: underline;
+}
+.consent-agree {
+  display: block;
+  width: 100%;
+  margin: 16px 0 8px;
+  padding: 13px 16px;
+  border-radius: 24px;
+  color: white;
+  background: var(--green);
+  font-weight: 700;
+}
+.consent-agree:disabled {
+  cursor: not-allowed;
+  color: #6d776f;
+  background: #e3e2da;
+}
 .legal-dialog {
   border: 0;
   width: min(640px, 92vw);

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import terms from './legal/terms.txt?raw'
@@ -30,6 +30,87 @@ function Paragraph({ text }) {
         ),
       )}
     </p>
+  )
+}
+
+const consentKey = 'sparkling-tree-consent-v1'
+
+export function ConsentGate() {
+  const dialog = useRef(null)
+  const article = useRef(null)
+  const titleId = useId()
+  const [docIndex, setDocIndex] = useState(0)
+  const [viewed, setViewed] = useState([])
+  const [accepted, setAccepted] = useState(() => {
+    try {
+      return localStorage.getItem(consentKey) === 'accepted'
+    } catch {
+      return false
+    }
+  })
+  const doc = documents[docIndex]
+
+  useEffect(() => {
+    if (!accepted && !dialog.current.open) dialog.current.showModal()
+  }, [accepted])
+
+  function select(index) {
+    setDocIndex(index)
+    if (article.current) article.current.scrollTop = 0
+  }
+  function markViewed(e) {
+    const element = e.currentTarget
+    if (element.scrollTop + element.clientHeight >= element.scrollHeight - 4) {
+      setViewed((current) => current.includes(docIndex) ? current : [...current, docIndex])
+    }
+  }
+  function agree() {
+    if (viewed.length !== documents.length) return
+    try {
+      localStorage.setItem(consentKey, 'accepted')
+    } catch {
+      // Keep the current page usable if browser storage is disabled; the prompt returns next visit.
+    }
+    setAccepted(true)
+  }
+
+  return createPortal(
+    <dialog
+      className="consent-dialog"
+      ref={dialog}
+      aria-labelledby={titleId}
+      onCancel={(e) => e.preventDefault()}
+    >
+      <h1 id={titleId}>继续使用前，请阅读并同意</h1>
+      <p className="consent-intro">请分别查看用户协议和隐私政策内容，滚动到末尾后即可确认。</p>
+      <div className="consent-tabs" role="tablist" aria-label="政策文件">
+        {documents.map((item, index) => (
+          <button
+            key={item.label}
+            type="button"
+            role="tab"
+            aria-selected={docIndex === index}
+            onClick={() => select(index)}
+          >
+            {item.label}{viewed.includes(index) ? ' ✓' : ''}
+          </button>
+        ))}
+      </div>
+      <h2>{doc.title}</h2>
+      <article className="consent-article" ref={article} onScroll={markViewed}>
+        {doc.paragraphs.map((text, i) => <Paragraph key={i} text={text} />)}
+      </article>
+      <button
+        className="consent-agree"
+        type="button"
+        disabled={viewed.length !== documents.length}
+        onClick={agree}
+      >
+        我已阅读并同意用户协议和隐私政策
+      </button>
+      {viewed.length !== documents.length && <small>请分别打开两份文件并滚动到末尾。</small>}
+    </dialog>,
+    document.body,
   )
 }
 
