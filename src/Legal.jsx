@@ -39,7 +39,6 @@ export function ConsentGate() {
   const dialog = useRef(null)
   const titleId = useId()
   const [docIndex, setDocIndex] = useState(0)
-  const [viewed, setViewed] = useState([0])
   const [accepted, setAccepted] = useState(() => {
     try {
       return localStorage.getItem(consentKey) === 'accepted'
@@ -53,19 +52,17 @@ export function ConsentGate() {
     if (!accepted && !dialog.current.open) dialog.current.showModal()
   }, [accepted])
 
-  function select(index) {
-    setDocIndex(index)
-    setViewed((current) => current.includes(index) ? current : [...current, index])
-  }
   function agree() {
-    if (viewed.length !== documents.length) return
     try {
       localStorage.setItem(consentKey, 'accepted')
     } catch {
       // Keep the current page usable if browser storage is disabled; the prompt returns next visit.
     }
+    dialog.current.close()
     setAccepted(true)
   }
+
+  if (accepted) return null
 
   return createPortal(
     <dialog
@@ -75,7 +72,7 @@ export function ConsentGate() {
       onCancel={(e) => e.preventDefault()}
     >
       <h1 id={titleId}>继续使用前，请阅读并同意</h1>
-      <p className="consent-intro">请分别查看用户协议和隐私政策内容，滚动到末尾后即可确认。</p>
+      <p className="consent-intro">你可以查看用户协议和隐私政策。同意后即可继续使用。</p>
       <div className="consent-tabs" role="tablist" aria-label="政策文件">
         {documents.map((item, index) => (
           <button
@@ -83,25 +80,19 @@ export function ConsentGate() {
             type="button"
             role="tab"
             aria-selected={docIndex === index}
-            onClick={() => select(index)}
+            onClick={() => setDocIndex(index)}
           >
-            {item.label}{viewed.includes(index) ? ' ✓' : ''}
+            {item.label}
           </button>
         ))}
       </div>
       <h2>{doc.title}</h2>
-      <article className="consent-article">
+      <article key={docIndex} className="consent-article">
         {doc.paragraphs.map((text, i) => <Paragraph key={i} text={text} />)}
       </article>
-      <button
-        className="consent-agree"
-        type="button"
-        disabled={viewed.length !== documents.length}
-        onClick={agree}
-      >
-        我已阅读并同意用户协议和隐私政策
+      <button className="consent-agree" type="button" onClick={agree}>
+        同意用户协议和隐私政策并继续
       </button>
-      {viewed.length !== documents.length && <small>请分别打开用户协议和隐私政策后继续。</small>}
     </dialog>,
     document.body,
   )
