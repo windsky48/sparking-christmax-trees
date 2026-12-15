@@ -916,19 +916,28 @@ body:has(.paint-dialog[open]) {
   color: white;
   border-radius: 18px;
 }
-.paint-canvas {
-  display: block;
+.paint-stage {
+  position: relative;
   width: 100%;
   height: clamp(210px, 96dvh - 275px, 465px);
   background: radial-gradient(ellipse at 50% 65%, #30586a, #10283e);
   touch-action: none;
   user-select: none;
 }
-.paint-canvas .leaf-ink {
-  cursor: crosshair;
+.paint-tree,
+.paint-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.paint-canvas > g:not(:has(.leaf-ink)) {
+.paint-tree {
   pointer-events: none;
+}
+.paint-overlay {
+  cursor: crosshair;
+  touch-action: none;
 }
 .paint-controls {
   padding: 12px clamp(12px, 4vw, 24px) 16px;

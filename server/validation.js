@@ -30,7 +30,31 @@ export function config(value) {
     result[key] = value[key]
   }
   if (Object.hasOwn(value, 'leafStrokes')) result.leafStrokes = validateStrokes(value.leafStrokes)
+  if (Object.hasOwn(value, 'leafDoodleData'))
+    result.leafDoodleData = validateLeafDoodle(value.leafDoodleData)
   return result
+}
+function validateLeafDoodle(data) {
+  const error = '树叶涂鸦必须是 50 KB 以内的 PNG 图片'
+  check(typeof data === 'string' && data.length <= 68300, error)
+  const match = /^data:image\/png;base64,([\w+/]+={0,2})$/.exec(data)
+  check(match, error)
+  const bytes = Buffer.from(match[1], 'base64')
+  check(bytes.length > 0 && bytes.length <= 51200 && bytes.toString('base64') === match[1], error)
+  try {
+    check(
+      bytes.length >= 24 &&
+        bytes.readUInt32BE(16) > 0 &&
+        bytes.readUInt32BE(16) <= 1024 &&
+        bytes.readUInt32BE(20) > 0 &&
+        bytes.readUInt32BE(20) <= 1024,
+      error,
+    )
+    PNG.sync.read(bytes, { checkCRC: true })
+  } catch {
+    throw new HttpError(400, error)
+  }
+  return data
 }
 function validateStrokes(strokes) {
   const { maxStrokes, maxPoints, minWidth, maxWidth, minX, maxX, minY, maxY } = paintLimits

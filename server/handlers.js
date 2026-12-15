@@ -27,7 +27,7 @@ async function parse(request) {
     '请使用 JSON 提交',
     415,
   )
-  check(Number(request.headers.get('content-length') || 0) <= 24576, '请求过大', 413)
+  check(Number(request.headers.get('content-length') || 0) <= 75 * 1024, '请求过大', 413)
   // Makers 提供解析后的 body，本地标准 Request 提供 ReadableStream。
   const raw = await request.body
   let body

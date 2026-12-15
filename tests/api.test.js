@@ -99,6 +99,23 @@ test('配置、密码、树 ID 和方法校验', async () => {
   await call(create, null, undefined, 405)
 })
 
+test('树叶 PNG 涂鸦经创建接口保存并校验格式与 50KB 上限', async () => {
+  const image = PNG.sync.write({ width: 420, height: 420, data: Buffer.alloc(420 * 420 * 4) })
+  const leafDoodleData = `data:image/png;base64,${image.toString('base64')}`
+  const treeConfig = { ...defaults, leafDoodleData }
+  const { treeId } = await call(create, null, { treeConfig, password }, 201)
+  assert.deepEqual((await call(show, treeId)).treeConfig, treeConfig)
+
+  for (const invalid of [
+    `data:image/jpeg;base64,${image.toString('base64')}`,
+    'data:image/png;base64,Zm9v',
+    `data:image/png;base64,${Buffer.alloc(51201).toString('base64')}`,
+    null,
+  ]) {
+    await call(create, null, { treeConfig: { ...defaults, leafDoodleData: invalid }, password }, 400)
+  }
+})
+
 test('树叶笔迹经创建接口保存，公开查询还原颜色、粗细和坐标', async () => {
   const treeConfig = {
     ...defaults,

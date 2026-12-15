@@ -210,7 +210,7 @@ export function Pine({ c, mini = false, drawing }) {
             </g>
           )
         })}
-        {(drawing || c.leafStrokes?.length > 0) && (
+        {(drawing || c.leafStrokes?.length > 0 || c.leafDoodleData) && (
           <>
             <defs>
               <clipPath id={clip}>
@@ -235,6 +235,16 @@ export function Pine({ c, mini = false, drawing }) {
                     strokeLinejoin="round"
                   />
                 ),
+              )}
+              {c.leafDoodleData && (
+                <image
+                  href={c.leafDoodleData}
+                  x="-210"
+                  y="60"
+                  width="420"
+                  height="420"
+                  preserveAspectRatio="none"
+                />
               )}
             </g>
           </>
