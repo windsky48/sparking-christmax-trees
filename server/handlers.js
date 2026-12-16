@@ -1,7 +1,7 @@
 import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHmac } from 'node:crypto'
 import { promisify } from 'node:util'
 import { storage } from './storage.js'
-import { check, config, message, HttpError } from './validation.js'
+import { check, config, message, treeName, HttpError } from './validation.js'
 import { authenticateAdmin, issueAdminToken } from './siteAdmin.js'
 
 const derive = promisify(scrypt)
@@ -110,6 +110,12 @@ async function allMessages(db, id) {
 export const ownerMessages = endpoint('POST', async (db, id, { password }) => {
   await authenticate(await getTree(db, id), password)
   return result({ messages: await allMessages(db, id) })
+})
+export const ownerRenameTree = endpoint('POST', async (db, id, { password, name }) => {
+  await authenticate(await getTree(db, id), password)
+  const normalized = treeName(name)
+  check(await db.renameTree(id, normalized), '找不到这棵圣诞树', 404)
+  return result({ name: normalized })
 })
 export const ownerDeleteMessage = endpoint('POST', async (db, id, { password }) => {
   const treeId = await db.getTreeId(id)

@@ -121,7 +121,41 @@ header {
   justify-content: space-between;
   align-items: center;
   height: 78px;
+  gap: 12px;
 }
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.plant-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: #ffe6b1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tree-name-field {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+.tree-name-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+}
+.tree-name-field small { color: #62736b; }
+.rename-tree { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 20px; }
+.rename-tree .light { background: var(--green); color: white; }
+.rename-tree [role="status"] { margin-top: 10px; color: var(--green); }
+.scene h1 { overflow-wrap: anywhere; }
 .brand {
   font-size: 19px;
   letter-spacing: 2px;
@@ -750,6 +784,12 @@ article .options button:last-child {
   .doodle .colors {
     gap: 6px;
   }
+}
+@media (max-width: 600px) {
+  .header-left { gap: 10px; }
+  .header-left .brand-name { display: none; }
+  .plant-link { font-size: 12px; }
+  header { gap: 8px; }
 }
 @media (max-width: 370px) {
   .stamp,

@@ -38,6 +38,52 @@ test('树主人可删除三种状态留言，其他树密码和错误密码不�
   assert.equal((await call(handlers.ownerMessages, other, { password: 'owner-b' })).messages.length, 0)
 })
 
+test('改名验证树主人密码，保留配置、凭据和留言，支持旧树及清空名称', async () => {
+  const id = await plant('rename-owner')
+  const before = await handlers.show({ request: new Request('http://localhost/'), params: { id }, env })
+  const original = (await before.json()).treeConfig
+  const m = await submit(id, '改名后保留的留言')
+  await call(handlers.ownerRenameTree, id, { password: 'wrong', name: '不能修改' }, 401)
+  await call(handlers.ownerRenameTree, 'missing', { password: 'rename-owner', name: '树' }, 404)
+  for (const name of [null, '🌲'.repeat(41), 'a\nb'])
+    await call(handlers.ownerRenameTree, id, { password: 'rename-owner', name }, 400)
+  const renamed = await call(handlers.ownerRenameTree, id, { password: 'rename-owner', name: '  新名字 🎄  ' })
+  assert.equal(renamed.name, '新名字 🎄')
+  const response = await handlers.show({ request: new Request('http://localhost/'), params: { id }, env })
+  assert.deepEqual((await response.json()).treeConfig, { ...original, name: '新名字 🎄' })
+  assert.equal((await call(handlers.ownerMessages, id, { password: 'rename-owner' })).messages[0].id, m.id)
+  assert.equal((await call(handlers.ownerRenameTree, id, { password: 'rename-owner', name: '  ' })).name, '')
+})
+
+test('Redis 改名在并发更新后重试且不会恢复已删除的树', async () => {
+  const base = { id: 'one', treeConfig: { ...defaults, leafStrokes: [] }, passwordHash: 'unchanged' }
+  let current = JSON.stringify(base)
+  let conflict = true
+  const db = redisStore(async (command, ...args) => {
+    if (command === 'GET') return current
+    assert.equal(command, 'EVAL')
+    const [, count, key, expected, updated] = args
+    assert.equal(count, 1)
+    assert.equal(key, 'xmas:tree:one')
+    if (!current) return 0
+    if (conflict) { conflict = false; current = JSON.stringify({ ...base, extra: 'concurrent' }); return -1 }
+    assert.equal(expected, current)
+    current = updated
+    return 1
+  })
+  assert.equal(await db.renameTree('one', '新树'), true)
+  assert.deepEqual(JSON.parse(current), { ...base, extra: 'concurrent', treeConfig: { ...base.treeConfig, name: '新树' } })
+  current = null
+  assert.equal(await db.renameTree('one', '不应恢复'), false)
+  assert.equal(current, null)
+  const memory = memoryStore()
+  memory.putTree(base)
+  assert.equal(memory.renameTree('one', '新树'), true)
+  assert.deepEqual(memory.getTree('one').treeConfig, { ...base.treeConfig, name: '新树' })
+  memory.deleteTree('one')
+  assert.equal(memory.renameTree('one', '不应恢复'), false)
+})
+
 test('网站管理员鉴权、全状态留言查看、任意删评和整树级联删除', async () => {
   await call(handlers.adminLogin, null, { username: env.ADMIN_USERNAME, password: 'wrong' }, 401)
   await call(handlers.adminTrees, null, {}, 401)

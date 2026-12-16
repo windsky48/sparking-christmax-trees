@@ -11,6 +11,12 @@ export function memoryStore(now = Date.now) {
     getTree(id) {
       return trees.get(id)
     },
+    renameTree(id, name) {
+      const tree = trees.get(id)
+      if (!tree) return false
+      trees.set(id, { ...tree, treeConfig: { ...tree.treeConfig, name } })
+      return true
+    },
     getTreeId(id) {
       return messages.get(id)?.treeId
     },
@@ -93,6 +99,12 @@ for i=2,4 do
 end
 redis.call('DEL',unpack(KEYS))
 return 1`
+const renameScript = `
+local raw=redis.call('GET',KEYS[1])
+if not raw then return 0 end
+if raw~=ARGV[1] then return -1 end
+redis.call('SET',KEYS[1],ARGV[2])
+return 1`
 const loginScript = `
 local count=redis.call('INCR',KEYS[1])
 if count==1 then redis.call('PEXPIRE',KEYS[1],60000) end
@@ -103,6 +115,18 @@ export function redisStore(run) {
   return {
     putTree: (t) => run('SET', tree(t.id), JSON.stringify(t)),
     getTree: async (id) => JSON.parse(await run('GET', tree(id))),
+    renameTree: async (id, name) => {
+      // 比较原记录后再写入，避免恢复已删除的树，并保留 JSON 空数组等配置格式。
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const raw = await run('GET', tree(id))
+        if (!raw) return false
+        const current = JSON.parse(raw)
+        const updated = { ...current, treeConfig: { ...current.treeConfig, name } }
+        const saved = await run('EVAL', renameScript, 1, tree(id), raw, JSON.stringify(updated))
+        if (saved !== -1) return saved === 1
+      }
+      throw new Error('树的信息正在更新，请重试')
+    },
     getTreeId: (id) => run('GET', index(id)),
     list: async (id, status) =>
       (await run('HVALS', `${tree(id)}:${status}`)).map((v) => JSON.parse(v)),

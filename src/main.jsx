@@ -22,7 +22,7 @@ import {
   X,
   Shuffle,
 } from 'lucide-react'
-import { defaults, choices, ranges, ornaments } from '../shared/treeConfig'
+import { defaults, choices, ranges, ornaments, treeNameLimit, displayTreeName } from '../shared/treeConfig'
 import { api, invite, reviewReminder, copyText } from './api'
 import Tree, { Icon, Pine } from './Tree'
 import Doodle from './Doodle'
@@ -103,6 +103,16 @@ function Password({ value, set, creating = false }) {
         {visible ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
     </div>
+  )
+}
+function NameField({ value, set, disabled = false }) {
+  return (
+    <label className="tree-name-field">
+      <strong>圣诞树名称（选填）</strong>
+      <input value={value} disabled={disabled} placeholder="例如：小风的圣诞树"
+        onChange={(e) => set(Array.from(e.target.value).slice(0, treeNameLimit).join(''))} />
+      <small>最多 {treeNameLimit} 个字，留空显示“圣诞树”。</small>
+    </label>
   )
 }
 function useAction() {
@@ -246,12 +256,13 @@ function Settings({ c, change }) {
 }
 function Create() {
   const [c, change] = useState(defaults),
+    [name, setName] = useState(''),
     [password, set] = useState('')
   const { busy, run, error } = useAction()
   function plant(e) {
     e.preventDefault()
     run(async () => {
-      const { treeId } = await api('tree', { treeConfig: c, password })
+      const { treeId } = await api('tree', { treeConfig: { ...c, name }, password })
       location.assign(`/tree/${treeId}#created`)
     })
   }
@@ -288,6 +299,7 @@ function Create() {
           <Star size={19} fill="#f1c060" color="#cb8834" />
           装扮你的树
         </h2>
+        <NameField value={name} set={setName} disabled={busy} />
         <Settings c={c} change={change} />
         <div className="bottom">
           <Password value={password} set={set} creating />
@@ -471,12 +483,25 @@ function Compose() {
     </section>
   )
 }
-function Admin({ onChanged }) {
+function Admin({ onChanged, treeName }) {
   const [password, set] = useState(''),
     [items, update] = useState(null),
     [status, setStatus] = useState('pending'),
-    [deleting, setDeleting] = useState(null)
+    [deleting, setDeleting] = useState(null),
+    [name, setName] = useState(treeName || ''),
+    [saved, setSaved] = useState(false)
   const { run, busy, error } = useAction()
+  useEffect(() => { setName(treeName || '') }, [treeName])
+  function rename(e) {
+    e.preventDefault()
+    setSaved(false)
+    run(async () => {
+      const data = await api(`tree/${id}/name`, { password, name })
+      setName(data.name)
+      setSaved(true)
+      onChanged()
+    })
+  }
   function load(e) {
     e.preventDefault()
     run(async () => update((await api(`tree/${id}/manage`, { password })).messages))
@@ -504,7 +529,7 @@ function Admin({ onChanged }) {
           <LockKeyhole size={21} />
           树主人登录
         </h2>
-        <p>输入种树时设置的密码，审核或删除自己树下的留言。</p>
+        <p>输入种树时设置的密码，修改树名、审核或删除自己树下的留言。</p>
         <Password value={password} set={set} />
         {error}
         <button className="primary" disabled={busy || !password.trim()}>
@@ -515,6 +540,12 @@ function Admin({ onChanged }) {
     )
   return (
     <section className="card inbox">
+      <form className="rename-tree" onSubmit={rename}>
+        <h2>圣诞树设置</h2>
+        <NameField value={name} set={(value) => { setName(value); setSaved(false) }} disabled={busy} />
+        <button className="light" disabled={busy}>保存名称</button>
+        {saved && <p role="status">名称已保存。</p>}
+      </form>
       <div className="row">
         <h2>
           留言管理 <b>{visible.length}</b>
@@ -581,6 +612,7 @@ function Admin({ onChanged }) {
           update(null)
           setDeleting(null)
           setStatus('pending')
+          setSaved(false)
         }}
       >
         <LogOut size={15} />
@@ -632,13 +664,13 @@ function Visit() {
     <main>
       <section className="scene">
         <h1>
-          {admin ? '树主人信箱' : location.hash === '#created' ? '圣诞树种好啦！' : '圣诞快乐！'}
+          {displayTreeName(data.treeConfig)}
         </h1>
-        <p>{admin ? '挑选想挂在树上的祝福' : '把这棵树分享给想念的人'}</p>
+        <p>{admin ? '树主人管理 · 挑选想挂在树上的祝福' : location.hash === '#created' ? '圣诞树种好啦！把它分享给想念的人' : '把这棵树分享给想念的人'}</p>
         <Tree c={data.treeConfig} messages={data.messages} publicView={!admin} />
         {!admin && <Share />}
       </section>
-      {admin ? <Admin onChanged={() => setRevision((value) => value + 1)} /> : <Compose />}
+      {admin ? <Admin treeName={data.treeConfig.name} onChanged={() => setRevision((value) => value + 1)} /> : <Compose />}
     </main>
   )
 }
@@ -647,6 +679,8 @@ function App() {
     <>
       <Night />
       <header>
+        <div className="header-left">
+          <a href="/" className="plant-link"><TreePine size={17} />我也要种树</a>
         <a href="/" className="brand">
           <span>
             <TreePine size={26} fill="#f9edcf" />
@@ -656,6 +690,7 @@ function App() {
             <small lang="en">Sparkling Christmas Tree</small>
           </div>
         </a>
+        </div>
         {route ? (
           <a className="nav" href={route === 'admin' ? treePath : '/admin/' + id}>
             {route === 'admin' ? (

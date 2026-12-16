@@ -1,6 +1,6 @@
 import { PNG } from 'pngjs'
 import jpeg from 'jpeg-js'
-import { choices, ranges, ornaments, paintLimits } from '../shared/treeConfig.js'
+import { choices, ranges, ornaments, paintLimits, treeNameLimit } from '../shared/treeConfig.js'
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -10,6 +10,13 @@ export class HttpError extends Error {
 }
 export function check(ok, message, status = 400) {
   if (!ok) throw new HttpError(status, message)
+}
+export function treeName(value) {
+  check(typeof value === 'string', '请输入有效的圣诞树名称')
+  const name = value.trim()
+  check(Array.from(name).length <= treeNameLimit, `圣诞树名称最多 ${treeNameLimit} 个字`)
+  check(!/[\u0000-\u001f\u007f]/.test(name), '名称不能包含换行或控制字符')
+  return name
 }
 export function config(value) {
   const result = {}
@@ -29,6 +36,7 @@ export function config(value) {
     check(typeof value[key] === 'string' && /^#[0-9a-f]{6}$/i.test(value[key]), '请选择有效颜色')
     result[key] = value[key]
   }
+  if (Object.hasOwn(value, 'name')) result.name = treeName(value.name)
   if (Object.hasOwn(value, 'leafStrokes')) result.leafStrokes = validateStrokes(value.leafStrokes)
   if (Object.hasOwn(value, 'leafDoodleData'))
     result.leafDoodleData = validateLeafDoodle(value.leafDoodleData)

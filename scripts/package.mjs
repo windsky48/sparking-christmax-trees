@@ -29,6 +29,7 @@ const functions = [
   'site-admin/tree/[id]/messages',
   'site-admin/tree/[id]/delete',
   'site-admin/message/[id]/delete',
+  'tree/[id]/name',
 ]
 const paths = functions.map((f) => `cloud-functions/api/${f}.js`)
 for (const file of paths) {
@@ -85,7 +86,7 @@ for (const [name, bytes] of Object.entries(output)) {
   await writeFile(`upload/${name}`, bytes)
 }
 const [create, show, submit, pending, review, ownerMessages, ownerDeleteMessage,
-  adminLogin, adminTrees, adminMessages, adminDeleteTree, adminDeleteMessage] = await Promise.all(
+  adminLogin, adminTrees, adminMessages, adminDeleteTree, adminDeleteMessage, ownerRenameTree] = await Promise.all(
   paths.map(async (p) => {
     const { onRequest } = await import(pathToFileURL(resolve('upload', p)))
     assert.equal(typeof onRequest, 'function')
@@ -106,6 +107,8 @@ async function call(fn, id, body) {
 }
 const password = 'package-check'
 const { treeId } = await call(create, undefined, { treeConfig: defaults, password })
+await call(ownerRenameTree, treeId, { password, name: '打包测试树' })
+assert.equal((await call(show, treeId)).treeConfig.name, '打包测试树')
 const { id } = await call(submit, treeId, { content: '测试', ornamentType: 'star' })
 assert.equal((await call(show, treeId)).messages.length, 0)
 assert.equal((await call(pending, treeId, { password })).messages[0].id, id)

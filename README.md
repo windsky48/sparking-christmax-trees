@@ -33,7 +33,7 @@ npm run dev
 
 本地可复制 `.env.example` 为 `.env.local` 后填写并重启开发服务。不要把 Token 放进 `VITE_` 变量、浏览器、源码或 ZIP。明确选择 `upstash` 时配置缺失或服务出错将返回 503。切换存储不会迁移之前的内存数据。
 
-`server/storage.js` 提供 `putTree`、`getTree`、`getTreeId`、`list`、`submit`、`review`、`listTrees`、`deleteMessage`、`deleteTree` 和 `allowAdminLogin`。接入其他存储时实现同一组方法，并在 `storage(env)` 中按驱动名选择。`submit` 需原子检查树是否存在、按树滚动限流并插入，树不存在返回 `null`，超频返回 `false`；`review` 需保证只处理 `pending`。删除须同时清理数据与索引，并与提交、审核互斥，避免留下孤立留言。当前 Redis 实现用 Lua 保证这些操作不可分割；树列表使用 `SCAN`，兼容历史数据且可能返回空页，游标为 `0` 时才结束。替换存储时应先确认目标存储支持相应的一致性保证。
+`server/storage.js` 提供 `putTree`、`getTree`、`renameTree`、`getTreeId`、`list`、`submit`、`review`、`listTrees`、`deleteMessage`、`deleteTree` 和 `allowAdminLogin`。接入其他存储时实现同一组方法，并在 `storage(env)` 中按驱动名选择。`submit` 需原子检查树是否存在、按树滚动限流并插入，树不存在返回 `null`，超频返回 `false`；`review` 需保证只处理 `pending`。删除须同时清理数据与索引，并与提交、审核互斥，避免留下孤立留言。当前 Redis 实现用 Lua 保证这些操作不可分割；树列表使用 `SCAN`，兼容历史数据且可能返回空页，游标为 `0` 时才结束。替换存储时应先确认目标存储支持相应的一致性保证。
 
 ## 留言删除和网站管理员
 
@@ -68,7 +68,7 @@ GitHub 仓库只保存源码。克隆后依次运行 `npm ci` 和 `npm run packa
 npx edgeone@1.7.8 makers deploy ./upload -n your-project -e preview
 ```
 
-脚本将函数依赖分别打入每个文件，压缩后重新解包检查根入口、文件数量和体积，再从 `upload/` 加载全部 12 个函数，检查创建、提交、查询、审核、树主人删评和管理员登录、删评、删树流程。单文件限制 25 MB，总文件数限制 20000。`upload/` 与 `dist/` 均为生成目录，请在源码里修改。
+脚本将函数依赖分别打入每个文件，压缩后重新解包检查根入口、文件数量和体积，再从 `upload/` 加载全部 13 个函数，检查创建、改名、提交、查询、审核、树主人删评和管理员登录、删评、删树流程。单文件限制 25 MB，总文件数限制 20000。`upload/` 与 `dist/` 均为生成目录，请在源码里修改。
 
 ### 方式二 · 关联 GitHub 仓库构建
 
@@ -92,6 +92,8 @@ Makers 源码部署会单独处理函数。两种部署方式都保留 `/tree/:i
 - `shared/treeConfig.js` 定义树形、树叶、树干、树顶、地面、可选范围和 `defaults` 示例。数据库保存树的配置 JSON 和留言记录，图片可用于树叶涂鸦和好友自绘挂件。
 - `cloud-functions/api/` 每个文件导出 `onRequest(context)`。`server/handlers.js` 执行业务和权限检查，`server/validation.js` 验证配置、文字和涂鸦。
 
+树名保存在可选的 `treeConfig.name`，创建时可以填写，树主人登录管理页后也可修改。名称会去除首尾空白，最多 40 个 Unicode 码点，不能包含换行或控制字符；留空或历史数据没有名称时，页面显示“圣诞树”。改名只更新名称，保留外观、密码、留言和原链接；存储的 `renameTree` 必须与删除互斥，不能恢复已删除的树。Redis 使用原记录比较后写入，冲突时重试。所有页面左上角的“我也要种树”链接返回 `/` 创建页。
+
 POST 使用 `Content-Type: application/json`。时间字段为 Unix 毫秒。失败响应包含 `error` 字段。
 
 | 方法与路径 | 请求体字段 | 成功结果 |
@@ -102,6 +104,7 @@ POST 使用 `Content-Type: application/json`。时间字段为 Unix 毫秒。失
 | `POST /api/tree/:id/pending` | `password` | `messages`，仅包含该树待审留言 |
 | `POST /api/message/:id/review` | `password`, `status` 取 `approved` 或 `rejected` | `id`, `status` |
 | `POST /api/tree/:id/manage` | `password` | `messages`，该树所有状态的留言 |
+| `POST /api/tree/:id/name` | `password`, `name` | `name`，规范化后的树名 |
 | `POST /api/message/:id/delete` | 该留言所属树的 `password` | `id`, `deleted=true` |
 | `POST /api/site-admin/login` | `username`, `password` | `token`, `expiresAt` |
 | `POST /api/site-admin/trees` | `token`, 可选字符串 `cursor` | `trees`（ID 与创建时间）, `cursor` |

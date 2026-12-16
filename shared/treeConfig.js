@@ -1,3 +1,7 @@
+export const treeNameLimit = 40
+export const defaultTreeName = '圣诞树'
+export const displayTreeName = (config) => config?.name || defaultTreeName
+
 export const choices = {
   shape: { classic: '经典松树', round: '圆润冷杉', tall: '修长雪松' },
   leafShape: { wave: '波浪', point: '尖叶', smooth: '平滑' },

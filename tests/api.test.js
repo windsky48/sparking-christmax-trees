@@ -99,6 +99,17 @@ test('配置、密码、树 ID 和方法校验', async () => {
   await call(create, null, undefined, 405)
 })
 
+test('树名支持选填、去除首尾空白及 40 个 Unicode 字符上限', async () => {
+  for (const [name, expected] of [['  小风的树 🎄  ', '小风的树 🎄'], ['🌲'.repeat(40), '🌲'.repeat(40)], ['   ', '']]) {
+    const { treeId } = await call(create, null, { treeConfig: { ...defaults, name }, password }, 201)
+    assert.equal((await call(show, treeId)).treeConfig.name, expected)
+  }
+  for (const name of [null, 123, {}, '🌲'.repeat(41), '树\n名字']) {
+    await call(create, null, { treeConfig: { ...defaults, name }, password }, 400)
+  }
+  assert.deepEqual((await call(show, await plant())).treeConfig, defaults)
+})
+
 test('树叶 PNG 涂鸦经创建接口保存并校验格式与 50KB 上限', async () => {
   const image = PNG.sync.write({ width: 420, height: 420, data: Buffer.alloc(420 * 420 * 4) })
   const leafDoodleData = `data:image/png;base64,${image.toString('base64')}`

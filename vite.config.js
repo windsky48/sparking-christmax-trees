@@ -5,7 +5,7 @@ import { onRequest as show } from './cloud-functions/api/tree/[id].js'
 import { onRequest as submit } from './cloud-functions/api/tree/[id]/messages.js'
 import { onRequest as pending } from './cloud-functions/api/tree/[id]/pending.js'
 import { onRequest as review } from './cloud-functions/api/message/[id]/review.js'
-import { ownerMessages, ownerDeleteMessage, adminLogin, adminTrees, adminMessages,
+import { ownerMessages, ownerRenameTree, ownerDeleteMessage, adminLogin, adminTrees, adminMessages,
   adminDeleteTree, adminDeleteMessage } from './server/handlers.js'
 
 const routes = [
@@ -15,6 +15,7 @@ const routes = [
   [/^\/api\/tree\/([^/]+)\/pending$/, pending],
   [/^\/api\/message\/([^/]+)\/review$/, review],
   [/^\/api\/tree\/([^/]+)\/manage$/, ownerMessages],
+  [/^\/api\/tree\/([^/]+)\/name$/, ownerRenameTree],
   [/^\/api\/message\/([^/]+)\/delete$/, ownerDeleteMessage],
   [/^\/api\/site-admin\/login$/, adminLogin],
   [/^\/api\/site-admin\/trees$/, adminTrees],
