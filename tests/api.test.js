@@ -50,6 +50,25 @@ test('树主人校验、待审隔离、通过与拒绝', async () => {
   )
   assert.equal((await call(pending, id, { password })).messages.length, 0)
 })
+test('留言署名可选、规范化、20 个 Unicode 码点及审核隔离', async () => {
+  for (const [authorName, expected] of [[undefined, ''], ['', ''], [' \t\n ', ''], ['  小风 🎄  ', '小风 🎄'], ['🎄'.repeat(20), '🎄'.repeat(20)]]) {
+    const id = await plant()
+    const a = await call(submit, id, { ...entry, authorName }, 201)
+    assert.equal(a.status, 'pending')
+    assert.deepEqual((await call(show, id)).messages, [])
+    assert.equal((await call(pending, id, { password })).messages[0].authorName, expected)
+    await call(review, a.id, { password, status: 'approved' })
+    assert.equal((await call(show, id)).messages[0].authorName, expected)
+    const b = await call(submit, id, { ...entry, authorName }, 201)
+    await call(review, b.id, { password, status: 'rejected' })
+    assert.deepEqual((await call(show, id)).messages.map((m) => m.id), [a.id])
+  }
+})
+test('留言署名拒绝非法类型、超长及内部控制字符', async () => {
+  const id = await plant()
+  for (const authorName of [null, 123, {}, [], '🎄'.repeat(21), ...['\n', '\t', '\u0000', '\u007f', '\u0085', '\u2028', '\u2029'].map((c) => `小${c}风`)])
+    await call(submit, id, { ...entry, authorName }, 400)
+})
 test('200 个 Unicode 码点、图片类型、解码和 10KB 边界', async () => {
   const id = await plant()
   for (const content of ['  ', '🌲'.repeat(201), false])

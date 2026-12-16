@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from './api'
 import { Icon } from './Tree'
+import { displayMessageAuthorName } from '../shared/treeConfig'
 
 const statuses = { pending: '待审核', approved: '已公开', rejected: '已拒绝' }
 
@@ -132,7 +133,7 @@ export default function SiteAdmin() {
             {messages.map((m) => <article key={m.id}>
               <div className="row"><Icon type={m.ornamentType} image={m.customImageData} size={40} />
                 <span>{statuses[m.status]}</span></div>
-              <p>{m.content}</p><small>{new Date(m.createdAt).toLocaleString()}</small>
+              <p>{m.content}</p><small className="message-author">来自：{displayMessageAuthorName(m)}</small><small>{new Date(m.createdAt).toLocaleString()}</small>
               <button className="danger" disabled={busy}
                 onClick={() => setConfirmation({ type: 'message', id: m.id })}>删除留言</button>
             </article>)}

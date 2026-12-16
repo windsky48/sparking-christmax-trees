@@ -1,6 +1,13 @@
 import { PNG } from 'pngjs'
 import jpeg from 'jpeg-js'
-import { choices, ranges, ornaments, paintLimits, treeNameLimit } from '../shared/treeConfig.js'
+import {
+  choices,
+  ranges,
+  ornaments,
+  paintLimits,
+  treeNameLimit,
+  messageAuthorNameLimit,
+} from '../shared/treeConfig.js'
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -124,11 +131,18 @@ function validateImage(data) {
   }
   return data
 }
-export function message({ content, ornamentType, customImageData }) {
+export function message({ content, ornamentType, customImageData, authorName = '' }) {
   check(
     typeof content === 'string' && content.trim() && Array.from(content).length <= 200,
     '请输入 1–200 字的留言',
   )
+  check(typeof authorName === 'string', '请输入有效的留言署名')
+  const normalizedAuthorName = authorName.trim()
+  check(
+    Array.from(normalizedAuthorName).length <= messageAuthorNameLimit,
+    `留言署名最多 ${messageAuthorNameLimit} 个字`,
+  )
+  check(!/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(normalizedAuthorName), '留言署名不能包含换行或控制字符')
   check(
     typeof ornamentType === 'string' && Object.hasOwn(ornaments, ornamentType),
     '请选择有效挂件',
@@ -136,6 +150,7 @@ export function message({ content, ornamentType, customImageData }) {
   if (ornamentType !== 'custom') check(customImageData == null, '预设挂件不能携带图片')
   return {
     content: content.trim(),
+    authorName: normalizedAuthorName,
     ornamentType,
     customImageData: ornamentType === 'custom' ? validateImage(customImageData) : null,
   }

@@ -1,3 +1,9 @@
+export const messageAuthorNameLimit = 20
+export const displayMessageAuthorName = (message) =>
+  typeof message?.authorName === 'string' && message.authorName.trim()
+    ? message.authorName.trim()
+    : '匿名好友'
+
 export const treeNameLimit = 40
 export const defaultTreeName = '圣诞树'
 export const displayTreeName = (config) => config?.name || defaultTreeName

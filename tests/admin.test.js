@@ -38,6 +38,32 @@ test('树主人可删除三种状态留言，其他树密码和错误密码不�
   assert.equal((await call(handlers.ownerMessages, other, { password: 'owner-b' })).messages.length, 0)
 })
 
+test('署名在各状态管理查询中保留，旧留言仍可审核和删除', async () => {
+  const password = 'author-owner'
+  const id = await plant(password)
+  const { token } = issueAdminToken(env, env.ADMIN_USERNAME, env.ADMIN_PASSWORD)
+  for (const status of ['pending', 'approved', 'rejected']) {
+    const m = await call(handlers.submit, id, { content: status, ornamentType: 'star', authorName: '  小风  ' }, 201)
+    if (status !== 'pending') await call(handlers.review, m.id, { password, status })
+  }
+  await call(handlers.ownerMessages, id, { password: 'wrong' }, 401)
+  await call(handlers.adminMessages, id, { token: 'forged' }, 401)
+  for (const data of [await call(handlers.ownerMessages, id, { password }), await call(handlers.adminMessages, id, { token })]) {
+    assert.equal(data.messages.length, 3)
+    assert.ok(data.messages.every((m) => m.authorName === '小风'))
+  }
+  const db = globalThis[Symbol.for('winter.tree.store')]
+  const legacy = { id: `${id}-legacy`, treeId: id, status: 'pending', content: '旧留言', ornamentType: 'star', createdAt: Date.now() }
+  assert.equal(db.submit(legacy), true)
+  assert.ok((await call(handlers.ownerMessages, id, { password })).messages.some((m) => m.id === legacy.id && !('authorName' in m)))
+  assert.ok((await call(handlers.adminMessages, id, { token })).messages.some((m) => m.id === legacy.id && !('authorName' in m)))
+  await call(handlers.review, legacy.id, { password, status: 'approved' })
+  const publicResponse = await handlers.show({ request: new Request('http://localhost/'), params: { id }, env })
+  assert.equal(publicResponse.status, 200)
+  assert.ok((await publicResponse.json()).messages.some((m) => m.id === legacy.id && !('authorName' in m)))
+  await call(handlers.ownerDeleteMessage, legacy.id, { password })
+})
+
 test('改名验证树主人密码，保留配置、凭据和留言，支持旧树及清空名称', async () => {
   const id = await plant('rename-owner')
   const before = await handlers.show({ request: new Request('http://localhost/'), params: { id }, env })

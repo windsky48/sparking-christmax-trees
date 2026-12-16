@@ -22,7 +22,16 @@ import {
   X,
   Shuffle,
 } from 'lucide-react'
-import { defaults, choices, ranges, ornaments, treeNameLimit, displayTreeName } from '../shared/treeConfig'
+import {
+  defaults,
+  choices,
+  ranges,
+  ornaments,
+  treeNameLimit,
+  messageAuthorNameLimit,
+  displayMessageAuthorName,
+  displayTreeName,
+} from '../shared/treeConfig'
 import { api, invite, reviewReminder, copyText } from './api'
 import Tree, { Icon, Pine } from './Tree'
 import Doodle from './Doodle'
@@ -394,15 +403,23 @@ function ReviewReminder() {
 }
 function Compose() {
   const [text, write] = useState(''),
+    [authorName, setAuthorName] = useState(''),
     [type, select] = useState('star'),
     [image, paint] = useState(null),
     [sent, done] = useState(false)
   const { busy, error, run } = useAction()
   const ready = type !== 'custom' || !!image
+  const authorNameValid = Array.from(authorName.trim()).length <= messageAuthorNameLimit
   function send(content) {
     run(async () => {
-      await api(`tree/${id}/messages`, { ornamentType: type, customImageData: image, content })
+      await api(`tree/${id}/messages`, {
+        ornamentType: type,
+        customImageData: image,
+        content,
+        authorName,
+      })
       write('')
+      setAuthorName('')
       paint(null)
       select('star')
       done(true)
@@ -446,10 +463,25 @@ function Compose() {
         ))}
       </div>
       {type === 'custom' && <Doodle onChange={paint} />}
+      <label className="author-name-field" htmlFor="author-name">
+        <strong>留言署名（选填）</strong>
+        <input
+          id="author-name"
+          value={authorName}
+          placeholder="例如：小风"
+          disabled={busy}
+          aria-invalid={!authorNameValid}
+          onChange={(e) => setAuthorName(e.target.value)}
+        />
+        <small className={!authorNameValid ? 'author-name-error' : ''}>
+          {Array.from(authorName.trim()).length} / {messageAuthorNameLimit}，留空显示“匿名好友”
+          {!authorNameValid && '，请缩短署名后再提交'}
+        </small>
+      </label>
       <strong>一键发送祝福</strong>
       <div className="templates">
         {templates.map((t) => (
-          <button disabled={busy || !ready} key={t} onClick={() => send(t)}>
+          <button disabled={busy || !ready || !authorNameValid} key={t} onClick={() => send(t)}>
             {t}
             <Send size={14} />
           </button>
@@ -469,12 +501,12 @@ function Compose() {
       </div>
       <small className="warn">
         <Info size={14} />
-        树主人审核通过后，留言才会公开。
+        署名和留言会一起审核，通过后公开；无需填写真实姓名。
       </small>
       {error}
       <button
         className="primary"
-        disabled={!ready || busy || !text.trim()}
+        disabled={!ready || busy || !text.trim() || !authorNameValid}
         onClick={() => send(text)}
       >
         <Send size={17} />
@@ -575,6 +607,7 @@ function Admin({ onChanged, treeName }) {
                 <small>{new Date(m.createdAt).toLocaleString()}</small>
               </div>
               <p>{m.content}</p>
+              <small className="message-author">来自：{displayMessageAuthorName(m)}</small>
               <div className="options">
                 {(m.status === 'pending' ? ['rejected', 'approved'] : []).map((s) => (
                   <button key={s} disabled={busy} onClick={() => review(m.id, s)}>

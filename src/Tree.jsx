@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { place, slots } from './slots'
+import { displayMessageAuthorName } from '../shared/treeConfig'
 
 const gold = '#ffce63',
   red = '#db4747',
@@ -401,6 +402,7 @@ export default function Tree({ c, messages = [], publicView = false }) {
           </button>
           <Icon type={selected.ornamentType} image={selected.customImageData} size={46} />
           <p>{selected.content}</p>
+          <small className="message-author">来自：{displayMessageAuthorName(selected)}</small>
           <small>{new Date(selected.createdAt).toLocaleDateString()}</small>
         </div>
       )}

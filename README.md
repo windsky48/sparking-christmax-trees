@@ -100,7 +100,7 @@ POST 使用 `Content-Type: application/json`。时间字段为 Unix 毫秒。失
 | --- | --- | --- |
 | `POST /api/tree` | `treeConfig`, `password` | 201，`treeId`, `ownerToken` |
 | `GET /api/tree/:id` | 无 | `treeConfig`, `messages`，仅包含 `approved` |
-| `POST /api/tree/:id/messages` | `content`, `ornamentType`, 可选 `customImageData` | 201，`id`, `status=pending` |
+| `POST /api/tree/:id/messages` | `content`, `ornamentType`, 可选 `customImageData`, 可选 `authorName` | 201，`id`, `status=pending` |
 | `POST /api/tree/:id/pending` | `password` | `messages`，仅包含该树待审留言 |
 | `POST /api/message/:id/review` | `password`, `status` 取 `approved` 或 `rejected` | `id`, `status` |
 | `POST /api/tree/:id/manage` | `password` | `messages`，该树所有状态的留言 |
@@ -114,7 +114,7 @@ POST 使用 `Content-Type: application/json`。时间字段为 Unix 毫秒。失
 
 密码仅通过 HTTPS 发送到线上函数。使用 Node.js `crypto.scrypt` 和独立随机盐派生密码哈希，使用 `timingSafeEqual` 比对。创建响应携带 `ownerToken` 作为创建凭据，前端不持久化它。管理接口每次都校验密码，凭据不能替代密码。**忘记密码将无法管理**。分享链接不包含凭据。
 
-留言按 Unicode 码点计数，最多 200 字且不能为空白。挂件使用 `star`、`ball`、`letter`、`sock` 或 `custom`。选择 `custom` 时要上传 64×64 的非交错 PNG 或 JPEG Base64 Data URL，解码后最多 10240 字节。服务端验证 MIME、Base64 和实际图片，按树每滚动 60 秒最多接收 5 条。参数错误返回 400，密码错误返回 401，树不存在返回 404，重复审核返回 409，超频返回 429。
+留言按 Unicode 码点计数，最多 200 字且不能为空白。留言署名 `authorName` 为可选字符串，去除首尾空白后最多 20 个 Unicode 码点，不允许控制字符或换行；留空及旧留言缺少此字段时展示“匿名好友”。署名与留言一起审核，审核通过后才会公开；不需要填写真实姓名，署名不是身份验证。挂件使用 `star`、`ball`、`letter`、`sock` 或 `custom`。选择 `custom` 时要上传 64×64 的非交错 PNG 或 JPEG Base64 Data URL，解码后最多 10240 字节。服务端验证 MIME、Base64 和实际图片，按树每滚动 60 秒最多接收 5 条。参数错误返回 400，密码错误返回 401，树不存在返回 404，重复审核返回 409，超频返回 429。
 
 ## 上线验收
 

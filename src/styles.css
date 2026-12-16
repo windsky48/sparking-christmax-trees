@@ -562,6 +562,25 @@ article p {
 .compose strong {
   margin-bottom: -8px;
 }
+.author-name-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+}
+.author-name-field input {
+  width: 100%;
+}
+.author-name-field small,
+.message-author {
+  color: #69796f;
+}
+.author-name-field .author-name-error {
+  color: var(--red);
+}
+.message-author {
+  display: block;
+  overflow-wrap: anywhere;
+}
 .ornaments {
   gap: 6px;
 }

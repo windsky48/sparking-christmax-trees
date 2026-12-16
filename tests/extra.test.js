@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { copyText, reviewReminder, invite } from '../src/api.js'
 import { slots, place } from '../src/slots.js'
 import { memoryStore } from '../server/storage.js'
-import { ornaments } from '../shared/treeConfig.js'
+import { ornaments, displayMessageAuthorName } from '../shared/treeConfig.js'
 
 test('邀请语写入剪贴板接口，浏览器拒绝时通知 UI', async () => {
   const url = 'https://example.org/tree/test'
@@ -35,6 +35,11 @@ test('审核提醒仅附当前树的管理链接，复制受限时保留手动�
     `🎄 我给你的灵光圣诞树留了一份祝福，快来审核，让它挂上树吧！\nhttps://example.org/admin/tree-123`,
   )
   await assert.rejects(copyText(text, null))
+})
+test('留言署名的展示安全地回退到匿名好友', () => {
+  for (const message of [undefined, null, {}, { authorName: '' }, { authorName: '  ' }, { authorName: 12 }])
+    assert.equal(displayMessageAuthorName(message), '匿名好友')
+  assert.equal(displayMessageAuthorName({ authorName: '  小风 🎄  ' }), '小风 🎄')
 })
 test('同类挂件占满一页不重叠', () => {
   for (const ornamentType of Object.keys(ornaments)) {
