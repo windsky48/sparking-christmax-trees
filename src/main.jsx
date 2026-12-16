@@ -28,10 +28,12 @@ import Tree, { Icon, Pine } from './Tree'
 import Doodle from './Doodle'
 import LegalLinks, { ConsentGate } from './Legal'
 import LeafPainter from './LeafPainter'
+import SiteAdmin from './SiteAdmin'
 import './styles.css'
 
 const [, route, id] = location.pathname.match(/^\/(tree|admin)\/([\w-]+)\/?$/) || []
 const treePath = '/tree/' + id
+const siteAdmin = /^\/22222\/admin\/?$/.test(location.pathname)
 function Night() {
   return (
     <div aria-hidden="true" className="night">
@@ -469,20 +471,32 @@ function Compose() {
     </section>
   )
 }
-function Admin() {
+function Admin({ onChanged }) {
   const [password, set] = useState(''),
-    [items, update] = useState(null)
+    [items, update] = useState(null),
+    [status, setStatus] = useState('pending'),
+    [deleting, setDeleting] = useState(null)
   const { run, busy, error } = useAction()
   function load(e) {
     e.preventDefault()
-    run(async () => update((await api(`tree/${id}/pending`, { password })).messages))
+    run(async () => update((await api(`tree/${id}/manage`, { password })).messages))
   }
   function review(mid, status) {
     run(async () => {
       await api(`message/${mid}/review`, { password, status })
-      update(items.filter((m) => m.id !== mid))
+      update(items.map((m) => m.id === mid ? { ...m, status } : m))
+      onChanged()
     })
   }
+  function remove(mid) {
+    run(async () => {
+      await api(`message/${mid}/delete`, { password })
+      update(items.filter((m) => m.id !== mid))
+      setDeleting(null)
+      onChanged()
+    })
+  }
+  const visible = items?.filter((m) => m.status === status) || []
   if (!items)
     return (
       <form className="card login" onSubmit={load}>
@@ -490,7 +504,7 @@ function Admin() {
           <LockKeyhole size={21} />
           树主人登录
         </h2>
-        <p>输入种树时设置的密码，查看待审核留言。</p>
+        <p>输入种树时设置的密码，审核或删除自己树下的留言。</p>
         <Password value={password} set={set} />
         {error}
         <button className="primary" disabled={busy || !password.trim()}>
@@ -503,19 +517,27 @@ function Admin() {
     <section className="card inbox">
       <div className="row">
         <h2>
-          待审核留言 <b>{items.length}</b>
+          留言管理 <b>{visible.length}</b>
         </h2>
         <button className="link" disabled={busy} onClick={load}>
           <RefreshCw size={15} />
           刷新
         </button>
       </div>
+      <div className="options owner-status-tabs">
+        {Object.entries({ pending: '待审核', approved: '已公开', rejected: '已拒绝' }).map(([value, label]) => (
+          <button key={value} aria-pressed={status === value} disabled={busy}
+            onClick={() => { setStatus(value); setDeleting(null) }}>
+            {label} · {items.filter((m) => m.status === value).length}
+          </button>
+        ))}
+      </div>
       {error}
       <div className="reviews">
-        {items.length === 0 ? (
-          <p>暂时没有待审核的留言。</p>
+        {visible.length === 0 ? (
+          <p>这个列表暂时没有留言。</p>
         ) : (
-          items.map((m) => (
+          visible.map((m) => (
             <article key={m.id}>
               <div className="row">
                 <Icon type={m.ornamentType} image={m.customImageData} size={48} />
@@ -523,7 +545,7 @@ function Admin() {
               </div>
               <p>{m.content}</p>
               <div className="options">
-                {['rejected', 'approved'].map((s) => (
+                {(m.status === 'pending' ? ['rejected', 'approved'] : []).map((s) => (
                   <button key={s} disabled={busy} onClick={() => review(m.id, s)}>
                     {s === 'approved' ? (
                       <>
@@ -538,7 +560,15 @@ function Admin() {
                     )}
                   </button>
                 ))}
+                <button className="danger" disabled={busy} onClick={() => setDeleting(m.id)}>删除留言</button>
               </div>
+              {deleting === m.id && <div className="delete-confirmation" role="alert">
+                <p>确认永久删除这条留言？此操作无法恢复。</p>
+                <div className="options">
+                  <button className="danger" disabled={busy} onClick={() => remove(m.id)}>确认永久删除</button>
+                  <button disabled={busy} onClick={() => setDeleting(null)}>取消</button>
+                </div>
+              </div>}
             </article>
           ))
         )}
@@ -549,6 +579,8 @@ function Admin() {
         onClick={() => {
           set('')
           update(null)
+          setDeleting(null)
+          setStatus('pending')
         }}
       >
         <LogOut size={15} />
@@ -559,7 +591,8 @@ function Admin() {
 }
 function Visit() {
   const [data, set] = useState(null),
-    [error, fail] = useState('')
+    [error, fail] = useState(''),
+    [revision, setRevision] = useState(0)
   useEffect(() => {
     const load = () =>
       api('tree/' + id)
@@ -567,7 +600,10 @@ function Visit() {
           set(value)
           fail('')
         })
-        .catch((e) => fail(e.message))
+        .catch((e) => {
+          set(null)
+          fail(e.message)
+        })
     load()
     window.addEventListener('focus', load)
     window.addEventListener('pageshow', load)
@@ -575,7 +611,7 @@ function Visit() {
       window.removeEventListener('focus', load)
       window.removeEventListener('pageshow', load)
     }
-  }, [])
+  }, [revision])
   if (!data)
     return (
       <main className="loading">
@@ -602,7 +638,7 @@ function Visit() {
         <Tree c={data.treeConfig} messages={data.messages} publicView={!admin} />
         {!admin && <Share />}
       </section>
-      {admin ? <Admin /> : <Compose />}
+      {admin ? <Admin onChanged={() => setRevision((value) => value + 1)} /> : <Compose />}
     </main>
   )
 }
@@ -638,7 +674,7 @@ function App() {
           <span className="stamp">NORTH POLE · 12 / 25</span>
         )}
       </header>
-      {route ? <Visit /> : <Create />}
+      {siteAdmin ? <SiteAdmin /> : route ? <Visit /> : <Create />}
       <footer className="site-footer">
         <LegalLinks />
       </footer>

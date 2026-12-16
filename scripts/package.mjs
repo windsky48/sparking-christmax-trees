@@ -22,6 +22,13 @@ const functions = [
   'tree/[id]/messages',
   'tree/[id]/pending',
   'message/[id]/review',
+  'tree/[id]/manage',
+  'message/[id]/delete',
+  'site-admin/login',
+  'site-admin/trees',
+  'site-admin/tree/[id]/messages',
+  'site-admin/tree/[id]/delete',
+  'site-admin/message/[id]/delete',
 ]
 const paths = functions.map((f) => `cloud-functions/api/${f}.js`)
 for (const file of paths) {
@@ -77,7 +84,8 @@ for (const [name, bytes] of Object.entries(output)) {
   await mkdir(dirname(`upload/${name}`), { recursive: true })
   await writeFile(`upload/${name}`, bytes)
 }
-const [create, show, submit, pending, review] = await Promise.all(
+const [create, show, submit, pending, review, ownerMessages, ownerDeleteMessage,
+  adminLogin, adminTrees, adminMessages, adminDeleteTree, adminDeleteMessage] = await Promise.all(
   paths.map(async (p) => {
     const { onRequest } = await import(pathToFileURL(resolve('upload', p)))
     assert.equal(typeof onRequest, 'function')
@@ -90,7 +98,9 @@ async function call(fn, id, body) {
     method: body ? 'POST' : 'GET',
     body,
   }
-  const res = await fn({ request, params: { id }, env: { STORAGE_DRIVER: 'memory' } })
+  const res = await fn({ request, params: { id }, env: {
+    STORAGE_DRIVER: 'memory', ADMIN_USERNAME: 'package-admin', ADMIN_PASSWORD: 'package-test-only',
+  } })
   assert.ok(res.ok, await res.clone().text())
   return res.json()
 }
@@ -101,6 +111,18 @@ assert.equal((await call(show, treeId)).messages.length, 0)
 assert.equal((await call(pending, treeId, { password })).messages[0].id, id)
 await call(review, id, { status: 'approved', password })
 assert.equal((await call(show, treeId)).messages[0].id, id)
+assert.equal((await call(ownerMessages, treeId, { password })).messages[0].id, id)
+await call(ownerDeleteMessage, id, { password })
+assert.equal((await call(show, treeId)).messages.length, 0)
+const { token } = await call(adminLogin, undefined, {
+  username: 'package-admin', password: 'package-test-only',
+})
+assert.ok((await call(adminTrees, undefined, { token })).trees.some((t) => t.id === treeId))
+const next = await call(submit, treeId, { content: '管理员删除测试', ornamentType: 'star' })
+assert.equal((await call(adminMessages, treeId, { token })).messages[0].id, next.id)
+await call(adminDeleteMessage, next.id, { token })
+await call(adminDeleteTree, treeId, { token })
+assert.equal((await call(adminTrees, undefined, { token })).trees.length, 0)
 await writeFile('Sparkling-Christmas-Tree.zip', zip)
 console.log(
   `上传包校验通过，共 ${Object.keys(output).length} 个文件，最大 ${Math.max(...Object.values(output).map((f) => f.length))} 字节，ZIP ${zip.length} 字节。`,

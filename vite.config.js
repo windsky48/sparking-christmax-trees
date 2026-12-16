@@ -5,6 +5,8 @@ import { onRequest as show } from './cloud-functions/api/tree/[id].js'
 import { onRequest as submit } from './cloud-functions/api/tree/[id]/messages.js'
 import { onRequest as pending } from './cloud-functions/api/tree/[id]/pending.js'
 import { onRequest as review } from './cloud-functions/api/message/[id]/review.js'
+import { ownerMessages, ownerDeleteMessage, adminLogin, adminTrees, adminMessages,
+  adminDeleteTree, adminDeleteMessage } from './server/handlers.js'
 
 const routes = [
   [/^\/api\/tree$/, create],
@@ -12,6 +14,13 @@ const routes = [
   [/^\/api\/tree\/([^/]+)\/messages$/, submit],
   [/^\/api\/tree\/([^/]+)\/pending$/, pending],
   [/^\/api\/message\/([^/]+)\/review$/, review],
+  [/^\/api\/tree\/([^/]+)\/manage$/, ownerMessages],
+  [/^\/api\/message\/([^/]+)\/delete$/, ownerDeleteMessage],
+  [/^\/api\/site-admin\/login$/, adminLogin],
+  [/^\/api\/site-admin\/trees$/, adminTrees],
+  [/^\/api\/site-admin\/tree\/([^/]+)\/messages$/, adminMessages],
+  [/^\/api\/site-admin\/tree\/([^/]+)\/delete$/, adminDeleteTree],
+  [/^\/api\/site-admin\/message\/([^/]+)\/delete$/, adminDeleteMessage],
 ]
 function localApi(server) {
   const env = loadEnv(server.config.mode, process.cwd(), '')
@@ -28,7 +37,7 @@ function localApi(server) {
     let size = 0
     for await (const chunk of req) {
       size += chunk.length
-      if (size > 24576) {
+      if (size > 75 * 1024) {
         res.writeHead(413)
         res.end(JSON.stringify({ error: '请求过大' }))
         return

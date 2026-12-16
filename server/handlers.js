@@ -2,6 +2,7 @@ import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHmac } from 'no
 import { promisify } from 'node:util'
 import { storage } from './storage.js'
 import { check, config, message, HttpError } from './validation.js'
+import { authenticateAdmin, issueAdminToken } from './siteAdmin.js'
 
 const derive = promisify(scrypt)
 const validPassword = (p) => typeof p === 'string' && p.trim().length > 0 && p.length <= 128
@@ -44,7 +45,7 @@ function endpoint(method, action) {
     try {
       check(request.method === method, '请求方法不支持', 405)
       const body = method === 'POST' ? await parse(request) : {}
-      return await action(storage(env), params.id, body)
+      return await action(storage(env), params.id, body, env)
     } catch (error) {
       if (error instanceof HttpError) return result({ error: error.message }, error.status)
       return result({ error: '服务暂不可用，请稍后重试或检查存储配置' }, 503)
@@ -81,8 +82,10 @@ export const submit = endpoint('POST', async (db, treeId, body) => {
   await getTree(db, treeId)
   const id = randomUUID(),
     status = 'pending'
+  const saved = await db.submit({ id, treeId, ...fields, status, createdAt: Date.now() })
+  check(saved !== null, '找不到这棵圣诞树', 404)
   check(
-    await db.submit({ id, treeId, ...fields, status, createdAt: Date.now() }),
+    saved,
     '这棵树刚收到很多留言，请稍后再试（每分钟 5 条）',
     429,
   )
@@ -98,4 +101,46 @@ export const review = endpoint('POST', async (db, id, { password, status }) => {
   await authenticate(await getTree(db, treeId), password)
   check(await db.review(treeId, id, status), '这条留言已审核，请刷新列表', 409)
   return result({ id, status })
+})
+
+async function allMessages(db, id) {
+  const groups = await Promise.all(['pending', 'approved', 'rejected'].map((s) => list(db, id, s)))
+  return groups.flat().sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+}
+export const ownerMessages = endpoint('POST', async (db, id, { password }) => {
+  await authenticate(await getTree(db, id), password)
+  return result({ messages: await allMessages(db, id) })
+})
+export const ownerDeleteMessage = endpoint('POST', async (db, id, { password }) => {
+  const treeId = await db.getTreeId(id)
+  await authenticate(await getTree(db, treeId), password)
+  check(await db.deleteMessage(treeId, id), '找不到这条留言', 404)
+  return result({ id, deleted: true })
+})
+export const adminLogin = endpoint('POST', async (db, _, { username, password }, env) => {
+  // 使用共享存储限流，线上多个函数实例共同生效。
+  check(await db.allowAdminLogin(), '登录尝试过于频繁，请一分钟后再试', 429)
+  return result(issueAdminToken(env, username, password))
+})
+export const adminTrees = endpoint('POST', async (db, _, { token, cursor = '0' }, env) => {
+  authenticateAdmin(env, token)
+  check(typeof cursor === 'string' && /^\d{1,20}$/.test(cursor), '无效的分页游标')
+  const page = await db.listTrees(cursor)
+  return result({ cursor: page.cursor, trees: page.trees.map(({ id, createdAt }) => ({ id, createdAt })) })
+})
+export const adminMessages = endpoint('POST', async (db, id, { token }, env) => {
+  authenticateAdmin(env, token)
+  const { createdAt } = await getTree(db, id)
+  return result({ tree: { id, createdAt }, messages: await allMessages(db, id) })
+})
+export const adminDeleteTree = endpoint('POST', async (db, id, { token }, env) => {
+  authenticateAdmin(env, token)
+  check(await db.deleteTree(id), '找不到这棵圣诞树', 404)
+  return result({ id, deleted: true })
+})
+export const adminDeleteMessage = endpoint('POST', async (db, id, { token }, env) => {
+  authenticateAdmin(env, token)
+  const treeId = await db.getTreeId(id)
+  check(treeId && await db.deleteMessage(treeId, id), '找不到这条留言', 404)
+  return result({ id, deleted: true })
 })

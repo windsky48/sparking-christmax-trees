@@ -1048,3 +1048,109 @@ body:has(.paint-dialog[open]) {
 .paint-controls .slider span {
   width: 24px;
 }
+
+.owner-status-tabs {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.owner-status-tabs button,
+.site-admin-panel button:not(.link) {
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.owner-status-tabs button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--green);
+}
+button.danger {
+  color: #a62c2b;
+  border: 1px solid #edc5c1;
+  background: #fff1ed;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.delete-confirmation {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #edc5c1;
+  border-radius: 12px;
+  background: #fff5ee;
+}
+.delete-confirmation p {
+  margin-bottom: 10px;
+}
+.site-admin-layout {
+  display: block;
+  width: min(960px, 94vw);
+  margin: 30px auto 60px;
+}
+.site-admin-layout .login {
+  max-width: 440px;
+  margin: 40px auto;
+}
+.site-admin-layout input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: #fff;
+  padding: 11px;
+  border: 1px solid #d2d9d1;
+  border-radius: 10px;
+}
+.site-admin-layout label {
+  display: block;
+  margin: 14px 0 6px;
+}
+.site-admin-layout h1 {
+  font-size: 24px;
+}
+.site-admin-panel {
+  width: 100%;
+}
+.site-admin-panel > p {
+  margin: 12px 0;
+}
+.site-admin-panel .row,
+.admin-tree-row {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-search {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.admin-tree-list {
+  margin: 12px 0;
+}
+.admin-tree-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.admin-tree-row small {
+  display: block;
+  margin-top: 6px;
+}
+.site-admin-panel code {
+  overflow-wrap: anywhere;
+}
+.admin-selected {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.admin-selected .options {
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.admin-selected a {
+  color: var(--green);
+  text-decoration: underline;
+}
+.admin-selected .reviews article > button {
+  margin-top: 12px;
+}

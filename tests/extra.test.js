@@ -48,6 +48,7 @@ test('同类挂件占满一页不重叠', () => {
 test('限流窗口按 60 秒滚动', () => {
   let now = 0
   const db = memoryStore(() => now)
+  db.putTree({ id: 'one' })
   const submit = () => db.submit({ treeId: 'one', id: String(now) })
   for (now = 0; now < 5; now++) assert.ok(submit())
   now = 59999

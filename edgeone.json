@@ -4,6 +4,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/tree/:id", "destination": "/index.html" },
-    { "source": "/admin/:id", "destination": "/index.html" }
+    { "source": "/admin/:id", "destination": "/index.html" },
+    { "source": "/22222/admin", "destination": "/index.html" },
+    { "source": "/22222/admin/", "destination": "/index.html" }
   ]
 }
